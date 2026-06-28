@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verilog三段式状态机生成器</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --card-bg: #ffffff;
+            --primary: #4f6ef7;
+            --primary-hover: #3b54d4;
+            --danger: #e0556a;
+            --danger-hover: #c94457;
+            --border: #e2e5ea;
+            --text: #2c3e50;
+            --text-secondary: #6b7785;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.10);
+            --radius: 10px;
+            --radius-sm: 6px;
+            --transition: 0.2s ease;
+            --code-bg: #1e2233;
+            --code-text: #c9d1d9;
+            --tag-bg: #eef1ff;
+            --tag-text: #4f6ef7;
+            --input-bg: #f9fafb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+        }
+
+        .app-header {
+            text-align: center;
+            padding: 28px 20px 18px;
+            position: relative;
+        }
+        .app-header .logo-icon {
+            font-size: 42px;
+            margin-bottom: 4px;
+        }
+        .app-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #1a1d28;
+            margin: 0;
+        }
+        .app-header .subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            letter-spacing: 0.3px;
+        }
+
+        /* 卡片 */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 22px 26px;
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid #f0f2f5;
+        }
+        .card-header .card-icon {
+            font-size: 22px;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eef1ff;
+            flex-shrink: 0;
+        }
+        .card-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1d28;
+            margin: 0;
+        }
+        .card-header .badge {
+            font-size: 11px;
+            background: var(--tag-bg);
+            color: var(--tag-text);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* 表单行 */
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+            margin-bottom: 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 140px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="number"] {
+            padding: 9px 13px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            background: var(--input-bg);
+            transition: var(--transition);
+            width: 100%;
+            min-width: 120px;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
+            color: #1a1d28;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.1);
+            background: #fff;
+        }
+        .form-group select {
+            padding: 9px 13px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            background: var(--input-bg);
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            color: #1a1d28;
+            min-width: 130px;
+        }
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.1);
+            background: #fff;
+        }
+
+        /* 复选框和单选框组 */
+        .checkbox-group,
+        .radio-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .checkbox-label,
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            transition: var(--transition);
+            user-select: none;
+            background: var(--input-bg);
+            font-weight: 500;
+        }
+        .checkbox-label:hover,
+        .radio-label:hover {
+            border-color: #bcc3d0;
+            background: #fff;
+        }
+        .checkbox-label input,
+        .radio-label input {
+            accent-color: var(--primary);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .checkbox-label.active,
+        .radio-label.active {
+            border-color: var(--primary);
+            background: #eef1ff;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: var(--transition);
+            font-family: inherit;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(79, 110, 247, 0.3);
+        }
+        .btn-danger {
+            background: #fff;
+            color: var(--danger);
+            border: 1.5px solid var(--danger);
+        }
+        .btn-danger:hover {
+            background: #fff5f6;
+            border-color: var(--danger-hover);
+        }
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 11px;
+            border-radius: 4px;
+            letter-spacing: 0.2px;
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+        }
+        .btn-outline:hover {
+            background: #eef1ff;
+        }
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+            padding: 6px 10px;
+        }
+        .btn-ghost:hover {
+            background: #f5f6f8;
+            border-color: var(--border);
+        }
+        .btn-generate {
+            padding: 14px 36px;
+            font-size: 16px;
+            border-radius: 28px;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #4f6ef7, #6c8cff);
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 18px rgba(79, 110, 247, 0.35);
+        }
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(79, 110, 247, 0.45);
+            background: linear-gradient(135deg, #3f5de5, #5b7df7);
+        }
+
+        /* 表格 */
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table th {
+            background: #f8f9fb;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+        table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+        }
+        table tbody tr:hover {
+            background: #fafbfc;
+        }
+        table input[type="text"],
+        table input[type="number"] {
+            padding: 7px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            font-size: 13px;
+            width: 100%;
+            min-width: 70px;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: var(--input-bg);
+            transition: var(--transition);
+        }
+        table input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(79, 110, 247, 0.08);
+        }
+        table select {
+            padding: 7px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            background: var(--input-bg);
+            cursor: pointer;
+            min-width: 80px;
+        }
+        .cell-narrow {
+            width: 90px;
+            text-align: center;
+        }
+        .cell-action {
+            width: 50px;
+            text-align: center;
+        }
+        .cell-bitwidth {
+            width: 80px;
+            text-align: center;
+        }
+
+        /* 状态转换卡片 */
+        .state-transition-block {
+            background: #fafbfc;
+            border: 1px solid #eef0f4;
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            transition: var(--transition);
+        }
+        .state-transition-block:hover {
+            border-color: #d5dbe5;
+        }
+        .state-transition-block .st-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .state-tag {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+            background: #e8ecff;
+            color: #3b54d4;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+        }
+        .transition-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .transition-row input {
+            flex: 1;
+            min-width: 180px;
+            padding: 7px 11px;
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: #fff;
+            transition: var(--transition);
+        }
+        .transition-row input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 110, 247, 0.08);
+        }
+        .transition-row select {
+            padding: 7px 11px;
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            background: #fff;
+            min-width: 90px;
+        }
+        .arrow-symbol {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .transition-row .condition-hint {
+            font-size: 11px;
+            color: #999;
+            flex-shrink: 0;
+            min-width: 50px;
+        }
+
+        /* 输出逻辑表格 */
+        .output-logic-table td input {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+        }
+
+        /* 代码显示区 */
+        .code-container {
+            position: relative;
+            background: var(--code-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            margin-top: 16px;
+        }
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: #171a28;
+            border-bottom: 1px solid #2a2d3a;
+        }
+        .code-header span {
+            color: #8b949e;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .btn-copy {
+            padding: 6px 16px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: 1px solid #3a3d4a;
+            background: #2a2d3a;
+            color: #c9d1d9;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+        .btn-copy:hover {
+            background: #3a3d4a;
+            border-color: #5a5d6a;
+            color: #fff;
+        }
+        .btn-copy.copied {
+            background: #1a7f37;
+            border-color: #1a7f37;
+            color: #fff;
+        }
+        pre {
+            margin: 0;
+            padding: 22px 24px;
+            overflow-x: auto;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--code-text);
+            background: var(--code-bg);
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        pre code {
+            font-family: inherit;
+        }
+        /* 语法高亮简单模拟 */
+        .kw {
+            color: #ff7b72;
+            font-weight: 600;
+        }
+        .cm {
+            color: #8b949e;
+            font-style: italic;
+        }
+        .str {
+            color: #a5d6ff;
+        }
+        .num {
+            color: #79c0ff;
+        }
+
+        /* 空状态提示 */
+        .empty-hint {
+            text-align: center;
+            color: #c0c6ce;
+            padding: 20px;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 10px 10px 40px;
+            }
+            .card {
+                padding: 14px 12px;
+            }
+            .form-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .form-group {
+                min-width: 100%;
+            }
+            .transition-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+            .transition-row input {
+                min-width: 100%;
+            }
+            table {
+                font-size: 11px;
+            }
+            table th,
+            table td {
+                padding: 6px 8px;
+            }
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #1a7f37;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            z-index: 9999;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .info-banner {
+            background: #fffdf0;
+            border: 1px solid #f0e6b0;
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            font-size: 12px;
+            color: #8a7440;
+            margin-top: 10px;
+            letter-spacing: 0.2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="logo-icon">⚙️</div>
+            <h1>Verilog 三段式状态机生成器</h1>
+            <p class="subtitle">配置参数 → 自动生成标准三段式FSM代码</p>
+        </div>
+
+        <!-- 基本配置 -->
+        <div class="card" id="card-basic">
+            <div class="card-header">
+                <div class="card-icon">📋</div>
+                <h3>基本配置</h3>
+                <span class="badge">Step 1</span>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="min-width:200px;">
+                    <label>🔤 状态机模块名称</label>
+                    <input type="text" id="fsm-name" value="fsm_controller" placeholder="例如：fsm_controller">
+                </div>
+                <div class="form-group">
+                    <label>🔢 状态总数量</label>
+                    <input type="number" id="state-count" value="4" min="1" max="64" style="width:100px;">
+                </div>
+                <div class="form-group">
+                    <label>📐 状态位宽（自动）</label>
+                    <input type="text" id="state-width-display" value="2" readonly style="width:70px;background:#f0f2f5;color:#888;text-align:center;">
+                </div>
+            </div>
+            <div class="form-row" style="margin-top:8px;">
+                <div class="form-group">
+                    <label>⏰ 时钟边沿（可多选）</label>
+                    <div class="checkbox-group" id="clk-edge-group">
+                        <label class="checkbox-label active" id="lbl-posedge">
+                            <input type="checkbox" id="clk-posedge" checked> 上升沿 posedge
+                        </label>
+                        <label class="checkbox-label" id="lbl-negedge">
+                            <input type="checkbox" id="clk-negedge"> 下降沿 negedge
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>🔄 复位有效电平</label>
+                    <div class="radio-group" id="rst-level-group">
+                        <label class="radio-label active" id="lbl-rst-high">
+                            <input type="radio" name="rst-level" value="high" checked> 高电平有效
+                        </label>
+                        <label class="radio-label" id="lbl-rst-low">
+                            <input type="radio" name="rst-level" value="low"> 低电平有效
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>⏱ 复位类型</label>
+                    <div class="radio-group" id="rst-sync-group">
+                        <label class="radio-label active" id="lbl-rst-async">
+                            <input type="radio" name="rst-sync" value="async" checked> 异步复位
+                        </label>
+                        <label class="radio-label" id="lbl-rst-sync">
+                            <input type="radio" name="rst-sync" value="sync"> 同步复位
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div id="dual-edge-info" class="info-banner" style="display:none;">
+                ⚠️ 双沿触发模式：将生成两套独立状态机（posedge + negedge），最终输出通过 always @(*) 组合逻辑按位或合并。
+            </div>
+        </div>
+
+        <!-- 输入信号定义 -->
+        <div class="card" id="card-inputs">
+            <div class="card-header">
+                <div class="card-icon">📥</div>
+                <h3>输入信号定义</h3>
+                <span class="badge">Step 2</span>
+                <button class="btn btn-outline btn-sm" onclick="addInputSignal()" style="margin-left:auto;">+ 添加输入</button>
+            </div>
+            <div class="table-wrap">
+                <table id="input-signals-table">
+                    <thead>
+                        <tr>
+                            <th>信号名称</th>
+                            <th class="cell-bitwidth">位宽 [bit]</th>
+                            <th class="cell-narrow">有符号</th>
+                            <th class="cell-action">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="input-signals-tbody">
+                        <tr>
+                            <td><input type="text" value="input_valid" placeholder="信号名"></td>
+                            <td class="cell-bitwidth"><input type="number" value="1" min="1" max="256" style="width:70px;text-align:center;"></td>
+                            <td class="cell-narrow">
+                                <select style="width:70px;">
+                                    <option value="0" selected>无符号</option>
+                                    <option value="1">有符号</option>
+                                </select>
+                            </td>
+                            <td class="cell-action"><button class="btn btn-danger btn-sm" onclick="removeSignalRow(this)" title="删除">✕</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-input-hint" class="empty-hint" style="display:none;">暂无输入信号，状态转换条件可为常量</div>
+        </div>
+
+        <!-- 输出信号定义 -->
+        <div class="card" id="card-outputs">
+            <div class="card-header">
+                <div class="card-icon">📤</div>
+                <h3>输出信号定义（寄存器型）</h3>
+                <span class="badge">Step 3</span>
+                <button class="btn btn-outline btn-sm" onclick="addOutputSignal()" style="margin-left:auto;">+ 添加输出</button>
+            </div>
+            <div class="table-wrap">
+                <table id="output-signals-table">
+                    <thead>
+                        <tr>
+                            <th>信号名称</th>
+                            <th class="cell-bitwidth">位宽 [bit]</th>
+                            <th class="cell-narrow">有符号</th>
+                            <th class="cell-narrow">复位默认值</th>
+                            <th class="cell-action">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="output-signals-tbody">
+                        <tr>
+                            <td><input type="text" value="output_ready" placeholder="信号名"></td>
+                            <td class="cell-bitwidth"><input type="number" value="1" min="1" max="256" style="width:70px;text-align:center;"></td>
+                            <td class="cell-narrow">
+                                <select style="width:70px;">
+                                    <option value="0" selected>无符号</option>
+                                    <option value="1">有符号</option>
+                                </select>
+                            </td>
+                            <td class="cell-narrow"><input type="text" value="0" style="width:70px;text-align:center;" placeholder="如0"></td>
+                            <td class="cell-action"><button class="btn btn-danger btn-sm" onclick="removeSignalRow(this)" title="删除">✕</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 状态转换配置 -->
+        <div class="card" id="card-transitions">
+            <div class="card-header">
+                <div class="card-icon">🔀</div>
+                <h3>状态转换配置（次态逻辑）</h3>
+                <span class="badge">Step 4</span>
+            </div>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+                为每个现态定义条件跳转。条件表达式可使用输入信号名。优先级从上到下，无条件满足时保持当前状态。
+            </p>
+            <div id="transitions-container">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+
+        <!-- 输出逻辑配置 -->
+        <div class="card" id="card-output-logic">
+            <div class="card-header">
+                <div class="card-icon">💡</div>
+                <h3>输出逻辑配置（每个状态下的输出值）</h3>
+                <span class="badge">Step 5</span>
+            </div>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+                为每个状态指定各输出信号的值。可使用Verilog表达式（常量、拼接等）。输出信号为寄存器型（第三段always块）。
+            </p>
+            <div class="table-wrap">
+                <table id="output-logic-table">
+                    <thead id="output-logic-thead">
+                        <tr>
+                            <th>状态</th>
+                            <!-- 动态生成输出信号列 -->
+                        </tr>
+                    </thead>
+                    <tbody id="output-logic-tbody">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 生成按钮 -->
+        <div style="text-align:center;margin:28px 0;">
+            <button class="btn btn-generate" onclick="generateVerilog()">🚀 生成 Verilog 代码</button>
+        </div>
+
+        <!-- 代码输出区 -->
+        <div class="code-container" id="code-output-container" style="display:none;">
+            <div class="code-header">
+                <span>📄 生成的 Verilog 代码</span>
+                <button class="btn-copy" id="btn-copy-code" onclick="copyCode()">📋 复制代码</button>
+            </div>
+            <pre><code id="generated-code"></code></pre>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== 全局状态管理 ====================
+        let stateCount = 4;
+        let transitionData = {}; // { 'S0': [{condition: '...', target: 'S1'}, ...], 'S1': [...], ... }
+        let outputLogicData = {}; // { 'S0': { 'output_ready': '1', ... }, 'S1': {...}, ... }
+
+        // ==================== UI辅助函数 ====================
+        function updateCheckboxLabelStyle(groupId) {
+            const group = document.getElementById(groupId);
+            if (!group) return;
+            const labels = group.querySelectorAll('.checkbox-label');
+            labels.forEach(lbl => {
+                const cb = lbl.querySelector('input[type="checkbox"]');
+                if (cb && cb.checked) {
+                    lbl.classList.add('active');
+                } else {
+                    lbl.classList.remove('active');
+                }
+            });
+        }
+
+        function updateRadioLabelStyle(groupId) {
+            const group = document.getElementById(groupId);
+            if (!group) return;
+            const labels = group.querySelectorAll('.radio-label');
+            labels.forEach(lbl => {
+                const rb = lbl.querySelector('input[type="radio"]');
+                if (rb && rb.checked) {
+                    lbl.classList.add('active');
+                } else {
+                    lbl.classList.remove('active');
+                }
+            });
+        }
+
+        // 初始化checkbox/radio样式
+        document.addEventListener('DOMContentLoaded', () => {
+            // 时钟边沿checkbox
+            const posedgeCb = document.getElementById('clk-posedge');
+            const negedgeCb = document.getElementById('clk-negedge');
+            posedgeCb.addEventListener('change', () => {
+                updateCheckboxLabelStyle('clk-edge-group');
+                updateDualEdgeInfo();
+                if (!posedgeCb.checked && !negedgeCb.checked) {
+                    posedgeCb.checked = true;
+                    updateCheckboxLabelStyle('clk-edge-group');
+                    updateDualEdgeInfo();
+                    showToast('至少需要选择一个时钟边沿，已自动勾选上升沿');
+                }
+            });
+            negedgeCb.addEventListener('change', () => {
+                updateCheckboxLabelStyle('clk-edge-group');
+                updateDualEdgeInfo();
+                if (!posedgeCb.checked && !negedgeCb.checked) {
+                    posedgeCb.checked = true;
+                    updateCheckboxLabelStyle('clk-edge-group');
+                    updateDualEdgeInfo();
+                    showToast('至少需要选择一个时钟边沿，已自动勾选上升沿');
+                }
+            });
+            updateCheckboxLabelStyle('clk-edge-group');
+            updateDualEdgeInfo();
+
+            // 复位电平radio
+            document.querySelectorAll('input[name="rst-level"]').forEach(rb => {
+                rb.addEventListener('change', () => updateRadioLabelStyle('rst-level-group'));
+            });
+            updateRadioLabelStyle('rst-level-group');
+
+            // 复位同步/异步radio
+            document.querySelectorAll('input[name="rst-sync"]').forEach(rb => {
+                rb.addEventListener('change', () => updateRadioLabelStyle('rst-sync-group'));
+            });
+            updateRadioLabelStyle('rst-sync-group');
+
+            // 状态数量变化
+            document.getElementById('state-count').addEventListener('input', onStateCountChange);
+            onStateCountChange();
+        });
+
+        function updateDualEdgeInfo() {
+            const posedge = document.getElementById('clk-posedge').checked;
+            const negedge = document.getElementById('clk-negedge').checked;
+            const infoBanner = document.getElementById('dual-edge-info');
+            if (posedge && negedge) {
+                infoBanner.style.display = 'block';
+            } else {
+                infoBanner.style.display = 'none';
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // ==================== 信号管理 ====================
+        function addInputSignal() {
+            const tbody = document.getElementById('input-signals-tbody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="text" value="input_sig${tbody.children.length + 1}" placeholder="信号名"></td>
+                <td class="cell-bitwidth"><input type="number" value="1" min="1" max="256" style="width:70px;text-align:center;"></td>
+                <td class="cell-narrow">
+                    <select style="width:70px;">
+                        <option value="0" selected>无符号</option>
+                        <option value="1">有符号</option>
+                    </select>
+                </td>
+                <td class="cell-action"><button class="btn btn-danger btn-sm" onclick="removeSignalRow(this)" title="删除">✕</button></td>
+            `;
+            tbody.appendChild(row);
+            updateNoInputHint();
+            refreshAllDynamicUI();
+        }
+
+        function addOutputSignal() {
+            const tbody = document.getElementById('output-signals-tbody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="text" value="output_sig${tbody.children.length + 1}" placeholder="信号名"></td>
+                <td class="cell-bitwidth"><input type="number" value="1" min="1" max="256" style="width:70px;text-align:center;"></td>
+                <td class="cell-narrow">
+                    <select style="width:70px;">
+                        <option value="0" selected>无符号</option>
+                        <option value="1">有符号</option>
+                    </select>
+                </td>
+                <td class="cell-narrow"><input type="text" value="0" style="width:70px;text-align:center;" placeholder="如0"></td>
+                <td class="cell-action"><button class="btn btn-danger btn-sm" onclick="removeSignalRow(this)" title="删除">✕</button></td>
+            `;
+            tbody.appendChild(row);
+            refreshAllDynamicUI();
+        }
+
+        function removeSignalRow(btn) {
+            const row = btn.closest('tr');
+            const tbody = row.closest('tbody');
+            if (tbody.children.length <= 1) {
+                // 对于输入信号，允许删除到0；对于输出信号，至少保留1个
+                if (tbody.id === 'output-signals-tbody' && tbody.children.length <= 1) {
+                    showToast('至少保留一个输出信号');
+                    return;
+                }
+            }
+            row.remove();
+            if (tbody.id === 'input-signals-tbody') {
+                updateNoInputHint();
+            }
+            if (tbody.id === 'output-signals-tbody' && tbody.children.length === 0) {
+                // 确保至少有一个输出
+                addOutputSignal();
+            }
+            refreshAllDynamicUI();
+        }
+
+        function updateNoInputHint() {
+            const tbody = document.getElementById('input-signals-tbody');
+            const hint = document.getElementById('no-input-hint');
+            if (tbody.children.length === 0) {
+                hint.style.display = 'block';
+            } else {
+                hint.style.display = 'none';
+            }
+        }
+
+        function getInputSignals() {
+            const rows = document.getElementById('input-signals-tbody').querySelectorAll('tr');
+            const signals = [];
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const name = cells[0].querySelector('input').value.trim();
+                const width = parseInt(cells[1].querySelector('input').value) || 1;
+                const signed = cells[2].querySelector('select').value === '1';
+                if (name) {
+                    signals.push({ name, width, signed });
+                }
+            });
+            return signals;
+        }
+
+        function getOutputSignals() {
+            const rows = document.getElementById('output-signals-tbody').querySelectorAll('tr');
+            const signals = [];
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const name = cells[0].querySelector('input').value.trim();
+                const width = parseInt(cells[1].querySelector('input').value) || 1;
+                const signed = cells[2].querySelector('select').value === '1';
+                const rstDefault = cells[3].querySelector('input').value.trim() || '0';
+                if (name) {
+                    signals.push({ name, width, signed, rstDefault });
+                }
+            });
+            return signals;
+        }
+
+        // ==================== 状态数量变化 ====================
+        function onStateCountChange() {
+            const input = document.getElementById('state-count');
+            let val = parseInt(input.value);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 64) val = 64;
+            input.value = val;
+            stateCount = val;
+
+            // 更新位宽显示
+            const width = Math.max(1, Math.ceil(Math.log2(val)));
+            document.getElementById('state-width-display').value = width;
+
+            // 初始化/更新transitionData
+            const newTransitionData = {};
+            const newOutputLogicData = {};
+            for (let i = 0; i < val; i++) {
+                const stateName = `S${i}`;
+                if (transitionData[stateName] && Array.isArray(transitionData[stateName])) {
+                    // 保留旧数据，但过滤掉无效的目标状态
+                    newTransitionData[stateName] = transitionData[stateName].filter(t => {
+                        const targetIdx = parseInt(t.target.replace('S', ''));
+                        return !isNaN(targetIdx) && targetIdx >= 0 && targetIdx < val;
+                    });
+                    if (newTransitionData[stateName].length === 0) {
+                        newTransitionData[stateName] = [{ condition: '1\'b1', target: i < val - 1 ? `S${i+1}` :
+                                'S0' }];
+                    }
+                } else {
+                    newTransitionData[stateName] = [{ condition: '1\'b1', target: i < val - 1 ? `S${i+1}` : 'S0' }];
+                }
+                // 输出逻辑数据
+                if (outputLogicData[stateName] && typeof outputLogicData[stateName] === 'object') {
+                    newOutputLogicData[stateName] = { ...outputLogicData[stateName] };
+                } else {
+                    newOutputLogicData[stateName] = {};
+                }
+            }
+            transitionData = newTransitionData;
+            outputLogicData = newOutputLogicData;
+
+            refreshAllDynamicUI();
+        }
+
+        function refreshAllDynamicUI() {
+            buildTransitionsUI();
+            buildOutputLogicUI();
+            syncOutputLogicDefaults();
+        }
+
+        // ==================== 状态转换UI ====================
+        function buildTransitionsUI() {
+            const container = document.getElementById('transitions-container');
+            container.innerHTML = '';
+            const stateNames = [];
+            for (let i = 0; i < stateCount; i++) {
+                stateNames.push(`S${i}`);
+            }
+
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                const block = document.createElement('div');
+                block.className = 'state-transition-block';
+                block.dataset.state = stateName;
+
+                let transitionsHTML = '';
+                const transList = transitionData[stateName] || [{ condition: '1\'b1', target: i < stateCount - 1 ?
+                        `S${i+1}` : 'S0' }];
+
+                transList.forEach((t, idx) => {
+                    const targetOptions = stateNames.map(sn =>
+                        `<option value="${sn}" ${sn === t.target ? 'selected' : ''}>${sn}</option>`
+                    ).join('');
+                    transitionsHTML += `
+                        <div class="transition-row" data-idx="${idx}">
+                            <span style="font-weight:600;font-size:12px;color:#888;flex-shrink:0;">条件${idx + 1}:</span>
+                            <span style="font-size:13px;color:#666;flex-shrink:0;">if (</span>
+                            <input type="text" value="${escapeHtml(t.condition || '1\'b1')}" 
+                                   placeholder="条件表达式，如 input_valid" 
+                                   onchange="updateTransitionCondition('${stateName}', ${idx}, this.value)"
+                                   style="flex:1;min-width:160px;">
+                            <span style="font-size:13px;color:#666;flex-shrink:0;">)</span>
+                            <span class="arrow-symbol">→</span>
+                            <select onchange="updateTransitionTarget('${stateName}', ${idx}, this.value)">
+                                ${targetOptions}
+                            </select>
+                            <button class="btn btn-danger btn-sm" onclick="removeTransition('${stateName}', ${idx})" title="删除此条件">✕</button>
+                        </div>
+                    `;
+                });
+
+                block.innerHTML = `
+                    <div class="st-header">
+                        <span class="state-tag">🏷 ${stateName}</span>
+                        <span style="font-size:12px;color:#888;">现态 → 次态跳转条件</span>
+                        <button class="btn btn-outline btn-sm" onclick="addTransition('${stateName}')" style="margin-left:auto;">+ 添加条件</button>
+                    </div>
+                    ${transitionsHTML}
+                    <div style="font-size:11px;color:#aaa;margin-top:4px;">默认：无条件满足时保持 <strong>${stateName}</strong></div>
+                `;
+                container.appendChild(block);
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function updateTransitionCondition(stateName, idx, value) {
+            if (!transitionData[stateName]) transitionData[stateName] = [];
+            if (!transitionData[stateName][idx]) {
+                transitionData[stateName][idx] = { condition: value, target: stateName };
+            } else {
+                transitionData[stateName][idx].condition = value;
+            }
+        }
+
+        function updateTransitionTarget(stateName, idx, value) {
+            if (!transitionData[stateName]) transitionData[stateName] = [];
+            if (!transitionData[stateName][idx]) {
+                transitionData[stateName][idx] = { condition: '1\'b1', target: value };
+            } else {
+                transitionData[stateName][idx].target = value;
+            }
+        }
+
+        function addTransition(stateName) {
+            if (!transitionData[stateName]) transitionData[stateName] = [];
+            const defaultTarget = transitionData[stateName].length > 0 ?
+                transitionData[stateName][transitionData[stateName].length - 1].target :
+                stateName;
+            transitionData[stateName].push({ condition: '1\'b1', target: defaultTarget });
+            buildTransitionsUI();
+        }
+
+        function removeTransition(stateName, idx) {
+            if (!transitionData[stateName]) return;
+            if (transitionData[stateName].length <= 1) {
+                showToast('每个状态至少保留一个跳转条件');
+                return;
+            }
+            transitionData[stateName].splice(idx, 1);
+            buildTransitionsUI();
+        }
+
+        // ==================== 输出逻辑UI ====================
+        function buildOutputLogicUI() {
+            const thead = document.getElementById('output-logic-thead');
+            const tbody = document.getElementById('output-logic-tbody');
+            const outputSignals = getOutputSignals();
+
+            // 构建表头
+            let headerHTML = '<tr><th>状态</th>';
+            outputSignals.forEach(sig => {
+                headerHTML +=
+                    `<th style="text-align:center;">${escapeHtml(sig.name)}<br><small>[${sig.width}bit]</small></th>`;
+            });
+            headerHTML += '</tr>';
+            thead.innerHTML = headerHTML;
+
+            // 构建表体
+            tbody.innerHTML = '';
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                let rowHTML = `<td><span class="state-tag" style="font-size:12px;">${stateName}</span></td>`;
+                outputSignals.forEach(sig => {
+                    const currentVal = (outputLogicData[stateName] && outputLogicData[stateName][sig.name] !==
+                        undefined) ?
+                        outputLogicData[stateName][sig.name] :
+                        (sig.width === 1 ? '0' : '0');
+                    rowHTML +=
+                        `<td style="text-align:center;"><input type="text" value="${escapeHtml(currentVal)}" 
+                            placeholder="值" 
+                            onchange="updateOutputLogic('${stateName}', '${escapeHtml(sig.name)}', this.value)"
+                            style="width:90%;text-align:center;font-family:'SF Mono','Fira Code','Consolas',monospace;"></td>`;
+                });
+                const row = document.createElement('tr');
+                row.innerHTML = rowHTML;
+                tbody.appendChild(row);
+            }
+        }
+
+        function syncOutputLogicDefaults() {
+            // 确保outputLogicData包含所有状态和输出信号
+            const outputSignals = getOutputSignals();
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                if (!outputLogicData[stateName]) outputLogicData[stateName] = {};
+                outputSignals.forEach(sig => {
+                    if (outputLogicData[stateName][sig.name] === undefined) {
+                        outputLogicData[stateName][sig.name] = (sig.width === 1 ? '0' : '0');
+                    }
+                });
+            }
+        }
+
+        function updateOutputLogic(stateName, sigName, value) {
+            if (!outputLogicData[stateName]) outputLogicData[stateName] = {};
+            outputLogicData[stateName][sigName] = value;
+        }
+
+        // ==================== Verilog代码生成 ====================
+        function generateVerilog() {
+            const fsmName = document.getElementById('fsm-name').value.trim() || 'fsm_controller';
+            const usePosedge = document.getElementById('clk-posedge').checked;
+            const useNegedge = document.getElementById('clk-negedge').checked;
+            const dualEdge = usePosedge && useNegedge;
+            const rstHigh = document.querySelector('input[name="rst-level"]:checked').value === 'high';
+            const rstAsync = document.querySelector('input[name="rst-sync"]:checked').value === 'async';
+            const inputSignals = getInputSignals();
+            const outputSignals = getOutputSignals();
+            const stateWidth = Math.max(1, Math.ceil(Math.log2(stateCount)));
+
+            // 同步transitionData
+            syncTransitionDataFromDOM();
+            // 同步outputLogicData
+            syncOutputLogicFromDOM();
+
+            let code = '';
+            code += generateHeader(fsmName);
+            code += generateModuleDeclaration(fsmName, inputSignals, outputSignals);
+            code += generateLocalParams(stateWidth);
+            code += generatePortDeclarations(inputSignals, outputSignals);
+            code += generateStateRegs(stateWidth, dualEdge);
+            code += '\n';
+            code += generateFirstSegment(stateWidth, rstHigh, rstAsync, dualEdge, usePosedge, useNegedge);
+            code += '\n';
+            code += generateSecondSegment(stateWidth, dualEdge, usePosedge, useNegedge);
+            code += '\n';
+            code += generateThirdSegment(outputSignals, stateWidth, rstHigh, rstAsync, dualEdge, usePosedge, useNegedge);
+            if (dualEdge) {
+                code += '\n';
+                code += generateOutputMergeBlock(outputSignals);
+            }
+            code += '\n';
+            code += 'endmodule\n';
+
+            // 显示代码
+            const codeContainer = document.getElementById('code-output-container');
+            const codeElement = document.getElementById('generated-code');
+            codeContainer.style.display = 'block';
+            codeElement.textContent = code;
+
+            // 滚动到代码区域
+            codeContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // 重置复制按钮
+            const btnCopy = document.getElementById('btn-copy-code');
+            btnCopy.textContent = '📋 复制代码';
+            btnCopy.classList.remove('copied');
+        }
+
+        function syncTransitionDataFromDOM() {
+            const blocks = document.getElementById('transitions-container').querySelectorAll('.state-transition-block');
+            blocks.forEach(block => {
+                const stateName = block.dataset.state;
+                if (!stateName) return;
+                const rows = block.querySelectorAll('.transition-row');
+                const transList = [];
+                rows.forEach(row => {
+                    const input = row.querySelector('input[type="text"]');
+                    const select = row.querySelector('select');
+                    if (input && select) {
+                        transList.push({
+                            condition: input.value.trim() || '1\'b1',
+                            target: select.value
+                        });
+                    }
+                });
+                if (transList.length > 0) {
+                    transitionData[stateName] = transList;
+                }
+            });
+        }
+
+        function syncOutputLogicFromDOM() {
+            const tbody = document.getElementById('output-logic-tbody');
+            if (!tbody) return;
+            const rows = tbody.querySelectorAll('tr');
+            const outputSignals = getOutputSignals();
+            rows.forEach((row, rowIdx) => {
+                if (rowIdx >= stateCount) return;
+                const stateName = `S${rowIdx}`;
+                const cells = row.querySelectorAll('td');
+                // 第一个cell是状态标签，后面的是输出信号值
+                for (let j = 1; j < cells.length && (j - 1) < outputSignals.length; j++) {
+                    const input = cells[j].querySelector('input');
+                    if (input && outputSignals[j - 1]) {
+                        const sigName = outputSignals[j - 1].name;
+                        if (!outputLogicData[stateName]) outputLogicData[stateName] = {};
+                        outputLogicData[stateName][sigName] = input.value.trim() || '0';
+                    }
+                }
+            });
+        }
+
+        function generateHeader(fsmName) {
+            let h = '';
+            h +=
+                `// ============================================================================\n`;
+            h += `// 三段式状态机 - ${fsmName}\n`;
+            h += `// 自动生成于: ${new Date().toLocaleString()}\n`;
+            h +=
+                `// ============================================================================\n`;
+            h += `\n`;
+            return h;
+        }
+
+        function generateModuleDeclaration(fsmName, inputSignals, outputSignals) {
+            let decl = `module ${fsmName} (\n`;
+            const ports = [];
+            ports.push('    input  wire        clk');
+            ports.push('    input  wire        rst_n');
+            inputSignals.forEach(sig => {
+                const signedStr = sig.signed ? ' signed' : '';
+                if (sig.width === 1) {
+                    ports.push(`    input  wire${signedStr}       ${sig.name}`);
+                } else {
+                    ports.push(`    input  wire${signedStr} [${sig.width-1}:0] ${sig.name}`);
+                }
+            });
+            outputSignals.forEach(sig => {
+                const signedStr = sig.signed ? ' signed' : '';
+                if (sig.width === 1) {
+                    ports.push(`    output reg${signedStr}        ${sig.name}`);
+                } else {
+                    ports.push(`    output reg${signedStr}  [${sig.width-1}:0] ${sig.name}`);
+                }
+            });
+            decl += ports.join(',\n');
+            decl += `\n);\n\n`;
+            return decl;
+        }
+
+        function generateLocalParams(stateWidth) {
+            let lp = '';
+            lp += `    // 状态编码（二进制编码）\n`;
+            lp += `    localparam STATE_WIDTH = ${stateWidth};\n`;
+            for (let i = 0; i < stateCount; i++) {
+                const binStr = i.toString(2).padStart(stateWidth, '0');
+                lp += `    localparam S${i} = ${stateWidth}'b${binStr};\n`;
+            }
+            lp += `\n`;
+            return lp;
+        }
+
+        function generatePortDeclarations(inputSignals, outputSignals) {
+            // 在现代Verilog中，端口声明已经在module声明中完成
+            // 这里不需要额外声明
+            return '';
+        }
+
+        function generateStateRegs(stateWidth, dualEdge) {
+            let regs = '';
+            regs += `    // 状态寄存器\n`;
+            if (dualEdge) {
+                regs += `    reg [STATE_WIDTH-1:0] pos_current_state, pos_next_state;\n`;
+                regs += `    reg [STATE_WIDTH-1:0] neg_current_state, neg_next_state;\n`;
+            } else {
+                regs += `    reg [STATE_WIDTH-1:0] current_state, next_state;\n`;
+            }
+            return regs;
+        }
+
+        function generateFirstSegment(stateWidth, rstHigh, rstAsync, dualEdge, usePosedge, useNegedge) {
+            let seg = '';
+            seg += `    // ========================================================================\n`;
+            seg += `    // 第一段：状态寄存器（时序逻辑）\n`;
+            seg += `    // ========================================================================\n`;
+
+            const rstCondition = rstHigh ? 'rst_n' : '!rst_n';
+            const rstSenseHigh = rstHigh ? 'posedge rst_n' : 'negedge rst_n';
+
+            if (dualEdge) {
+                // posedge状态机第一段
+                if (usePosedge) {
+                    if (rstAsync) {
+                        seg += `    always @(posedge clk or ${rstSenseHigh}) begin\n`;
+                    } else {
+                        seg += `    always @(posedge clk) begin\n`;
+                    }
+                    seg += `        if (${rstCondition})\n`;
+                    seg += `            pos_current_state <= S0;\n`;
+                    seg += `        else\n`;
+                    seg += `            pos_current_state <= pos_next_state;\n`;
+                    seg += `    end\n\n`;
+                }
+                // negedge状态机第一段
+                if (useNegedge) {
+                    if (rstAsync) {
+                        seg += `    always @(negedge clk or ${rstSenseHigh}) begin\n`;
+                    } else {
+                        seg += `    always @(negedge clk) begin\n`;
+                    }
+                    seg += `        if (${rstCondition})\n`;
+                    seg += `            neg_current_state <= S0;\n`;
+                    seg += `        else\n`;
+                    seg += `            neg_current_state <= neg_next_state;\n`;
+                    seg += `    end\n\n`;
+                }
+            } else {
+                const edge = usePosedge ? 'posedge clk' : 'negedge clk';
+                if (rstAsync) {
+                    seg += `    always @(${edge} or ${rstSenseHigh}) begin\n`;
+                } else {
+                    seg += `    always @(${edge}) begin\n`;
+                }
+                seg += `        if (${rstCondition})\n`;
+                seg += `            current_state <= S0;\n`;
+                seg += `        else\n`;
+                seg += `            current_state <= next_state;\n`;
+                seg += `    end\n`;
+            }
+            return seg;
+        }
+
+        function generateSecondSegment(stateWidth, dualEdge, usePosedge, useNegedge) {
+            let seg = '';
+            seg += `    // ========================================================================\n`;
+            seg += `    // 第二段：次态逻辑（组合逻辑）\n`;
+            seg += `    // ========================================================================\n`;
+
+            if (dualEdge) {
+                if (usePosedge) {
+                    seg += `    always @(*) begin\n`;
+                    seg += `        pos_next_state = pos_current_state;\n`;
+                    seg += `        case (pos_current_state)\n`;
+                    seg += generateCaseItems('pos');
+                    seg += `            default: pos_next_state = S0;\n`;
+                    seg += `        endcase\n`;
+                    seg += `    end\n\n`;
+                }
+                if (useNegedge) {
+                    seg += `    always @(*) begin\n`;
+                    seg += `        neg_next_state = neg_current_state;\n`;
+                    seg += `        case (neg_current_state)\n`;
+                    seg += generateCaseItems('neg');
+                    seg += `            default: neg_next_state = S0;\n`;
+                    seg += `        endcase\n`;
+                    seg += `    end\n\n`;
+                }
+            } else {
+                seg += `    always @(*) begin\n`;
+                seg += `        next_state = current_state;\n`;
+                seg += `        case (current_state)\n`;
+                seg += generateCaseItems('');
+                seg += `            default: next_state = S0;\n`;
+                seg += `        endcase\n`;
+                seg += `    end\n`;
+            }
+            return seg;
+        }
+
+        function generateCaseItems(prefix) {
+            let items = '';
+            syncTransitionDataFromDOM();
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                const transList = transitionData[stateName] || [];
+                items += `            ${stateName}: begin\n`;
+                if (transList.length === 0) {
+                    items += `                ${prefix}next_state = ${stateName};\n`;
+                } else if (transList.length === 1 && transList[0].condition === '1\'b1') {
+                    // 无条件跳转
+                    items += `                ${prefix}next_state = ${transList[0].target};\n`;
+                } else {
+                    for (let j = 0; j < transList.length; j++) {
+                        const t = transList[j];
+                        const keyword = j === 0 ? 'if' : 'else if';
+                        items += `                ${keyword} (${t.condition})\n`;
+                        items += `                    ${prefix}next_state = ${t.target};\n`;
+                    }
+                    items += `                else\n`;
+                    items += `                    ${prefix}next_state = ${stateName};\n`;
+                }
+                items += `            end\n`;
+            }
+            return items;
+        }
+
+        function generateThirdSegment(outputSignals, stateWidth, rstHigh, rstAsync, dualEdge, usePosedge, useNegedge) {
+            let seg = '';
+            seg += `    // ========================================================================\n`;
+            seg += `    // 第三段：输出逻辑（时序逻辑 - 寄存器型输出）\n`;
+            seg += `    // ========================================================================\n`;
+
+            const rstCondition = rstHigh ? 'rst_n' : '!rst_n';
+            const rstSenseHigh = rstHigh ? 'posedge rst_n' : 'negedge rst_n';
+
+            syncOutputLogicFromDOM();
+            const outputSignalsFresh = getOutputSignals();
+
+            if (dualEdge) {
+                // 双沿：生成中间输出信号
+                seg += `    // 中间输出信号\n`;
+                outputSignalsFresh.forEach(sig => {
+                    if (sig.width === 1) {
+                        seg += `    reg        pos_${sig.name};\n`;
+                        seg += `    reg        neg_${sig.name};\n`;
+                    } else {
+                        seg += `    reg [${sig.width-1}:0] pos_${sig.name};\n`;
+                        seg += `    reg [${sig.width-1}:0] neg_${sig.name};\n`;
+                    }
+                });
+                seg += `\n`;
+
+                if (usePosedge) {
+                    if (rstAsync) {
+                        seg += `    always @(posedge clk or ${rstSenseHigh}) begin\n`;
+                    } else {
+                        seg += `    always @(posedge clk) begin\n`;
+                    }
+                    seg += `        if (${rstCondition}) begin\n`;
+                    outputSignalsFresh.forEach(sig => {
+                        seg += `            pos_${sig.name} <= ${formatRstValue(sig)};\n`;
+                    });
+                    seg += `        end else begin\n`;
+                    seg += `            case (pos_current_state)\n`;
+                    seg += generateOutputCaseItems(outputSignalsFresh, 'pos_');
+                    seg += `                default: begin\n`;
+                    outputSignalsFresh.forEach(sig => {
+                        seg += `                    pos_${sig.name} <= ${formatRstValue(sig)};\n`;
+                    });
+                    seg += `                end\n`;
+                    seg += `            endcase\n`;
+                    seg += `        end\n`;
+                    seg += `    end\n\n`;
+                }
+
+                if (useNegedge) {
+                    if (rstAsync) {
+                        seg += `    always @(negedge clk or ${rstSenseHigh}) begin\n`;
+                    } else {
+                        seg += `    always @(negedge clk) begin\n`;
+                    }
+                    seg += `        if (${rstCondition}) begin\n`;
+                    outputSignalsFresh.forEach(sig => {
+                        seg += `            neg_${sig.name} <= ${formatRstValue(sig)};\n`;
+                    });
+                    seg += `        end else begin\n`;
+                    seg += `            case (neg_current_state)\n`;
+                    seg += generateOutputCaseItems(outputSignalsFresh, 'neg_');
+                    seg += `                default: begin\n`;
+                    outputSignalsFresh.forEach(sig => {
+                        seg += `                    neg_${sig.name} <= ${formatRstValue(sig)};\n`;
+                    });
+                    seg += `                end\n`;
+                    seg += `            endcase\n`;
+                    seg += `        end\n`;
+                    seg += `    end\n\n`;
+                }
+            } else {
+                const edge = usePosedge ? 'posedge clk' : 'negedge clk';
+                if (rstAsync) {
+                    seg += `    always @(${edge} or ${rstSenseHigh}) begin\n`;
+                } else {
+                    seg += `    always @(${edge}) begin\n`;
+                }
+                seg += `        if (${rstCondition}) begin\n`;
+                outputSignalsFresh.forEach(sig => {
+                    seg += `            ${sig.name} <= ${formatRstValue(sig)};\n`;
+                });
+                seg += `        end else begin\n`;
+                seg += `            case (current_state)\n`;
+                seg += generateOutputCaseItems(outputSignalsFresh, '');
+                seg += `                default: begin\n`;
+                outputSignalsFresh.forEach(sig => {
+                    seg += `                    ${sig.name} <= ${formatRstValue(sig)};\n`;
+                });
+                seg += `                end\n`;
+                seg += `            endcase\n`;
+                seg += `        end\n`;
+                seg += `    end\n`;
+            }
+            return seg;
+        }
+
+        function generateOutputCaseItems(outputSignals, prefix) {
+            let items = '';
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                items += `                ${stateName}: begin\n`;
+                outputSignals.forEach(sig => {
+                    const val = (outputLogicData[stateName] && outputLogicData[stateName][sig.name] !==
+                        undefined) ?
+                        outputLogicData[stateName][sig.name] :
+                        (sig.width === 1 ? '0' : '0');
+                    items += `                    ${prefix}${sig.name} <= ${val};\n`;
+                });
+                items += `                end\n`;
+            }
+            return items;
+        }
+
+        function generateOutputMergeBlock(outputSignals) {
+            let merge = '';
+            merge +=
+                `    // ========================================================================\n`;
+            merge +=
+                `    // 输出合并：将posedge和negedge状态机的输出按位或合并\n`;
+            merge +=
+                `    // ========================================================================\n`;
+            merge += `    always @(*) begin\n`;
+            outputSignals.forEach(sig => {
+                merge += `        ${sig.name} = pos_${sig.name} | neg_${sig.name};\n`;
+            });
+            merge += `    end\n`;
+            return merge;
+        }
+
+        function formatRstValue(sig) {
+            const rstDefault = sig.rstDefault || '0';
+            // 如果rstDefault看起来像是一个简单的数值，自动补位宽
+            if (/^\d+$/.test(rstDefault) && sig.width > 1) {
+                return `{${sig.width}{1'b0}}`;
+            }
+            if (rstDefault === '0' && sig.width === 1) {
+                return '1\'b0';
+            }
+            if (rstDefault === '1' && sig.width === 1) {
+                return '1\'b1';
+            }
+            return rstDefault;
+        }
+
+        // ==================== 复制代码 ====================
+        function copyCode() {
+            const codeElement = document.getElementById('generated-code');
+            const code = codeElement.textContent;
+            if (!code || code.trim() === '') {
+                showToast('请先生成代码');
+                return;
+            }
+            navigator.clipboard.writeText(code).then(() => {
+                const btnCopy = document.getElementById('btn-copy-code');
+                btnCopy.textContent = '✅ 已复制!';
+                btnCopy.classList.add('copied');
+                showToast('代码已复制到剪贴板');
+                setTimeout(() => {
+                    btnCopy.textContent = '📋 复制代码';
+                    btnCopy.classList.remove('copied');
+                }, 2500);
+            }).catch(() => {
+                // 降级方案
+                const textarea = document.createElement('textarea');
+                textarea.value = code;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('代码已复制到剪贴板');
+                    const btnCopy = document.getElementById('btn-copy-code');
+                    btnCopy.textContent = '✅ 已复制!';
+                    btnCopy.classList.add('copied');
+                    setTimeout(() => {
+                        btnCopy.textContent = '📋 复制代码';
+                        btnCopy.classList.remove('copied');
+                    }, 2500);
+                } catch (e) {
+                    showToast('复制失败，请手动选择代码复制');
+                }
+                document.body.removeChild(textarea);
+            });
+        }
+
+        // ==================== 初始化 ====================
+        function initializeAll() {
+            stateCount = parseInt(document.getElementById('state-count').value) || 4;
+            const width = Math.max(1, Math.ceil(Math.log2(stateCount)));
+            document.getElementById('state-width-display').value = width;
+
+            // 初始化transitionData
+            transitionData = {};
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                transitionData[stateName] = [{ condition: '1\'b1', target: i < stateCount - 1 ? `S${i+1}` : 'S0' }];
+            }
+            // 初始化outputLogicData
+            outputLogicData = {};
+            const outputSignals = getOutputSignals();
+            for (let i = 0; i < stateCount; i++) {
+                const stateName = `S${i}`;
+                outputLogicData[stateName] = {};
+                outputSignals.forEach(sig => {
+                    outputLogicData[stateName][sig.name] = (sig.width === 1 ? '0' : '0');
+                });
+            }
+
+            updateNoInputHint();
+            refreshAllDynamicUI();
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeAll();
+        });
+
+        // 监听状态数量输入框的实时变化
+        document.getElementById('state-count').addEventListener('input', () => {
+            onStateCountChange();
+        });
+
+        // 监听输出信号表格变化，刷新输出逻辑UI
+        document.getElementById('output-signals-tbody').addEventListener('DOMSubtreeModified', () => {
+            // 使用debounce避免频繁刷新
+            clearTimeout(window._outputRefreshTimeout);
+            window._outputRefreshTimeout = setTimeout(() => {
+                syncOutputLogicDefaults();
+                buildOutputLogicUI();
+            }, 300);
+        });
+
+        // 同样监听输入信号表格变化
+        document.getElementById('input-signals-tbody').addEventListener('DOMSubtreeModified', () => {
+            clearTimeout(window._inputRefreshTimeout);
+            window._inputRefreshTimeout = setTimeout(() => {
+                updateNoInputHint();
+            }, 300);
+        });
+
+        console.log('✅ Verilog三段式状态机生成器已就绪');
+        console.log('   - 支持单沿/双沿时钟触发');
+        console.log('   - 支持同步/异步复位');
+        console.log('   - 支持多bit输入输出信号');
+        console.log('   - 输出信号均为寄存器型');
+        console.log('   - 状态位宽自适应');
+        console.log('   📝 配置参数后点击"生成Verilog代码"按钮即可');
+    </script>
+</body>
+</html>
